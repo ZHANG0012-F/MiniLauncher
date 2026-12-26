@@ -29,12 +29,23 @@ internal sealed partial class Ui
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MiniLauncher", "repo.txt");
 
     /// <summary>用户自己填的仓库地址；没填就返回空，按钮会提示去填。</summary>
+    /// <summary>没填过地址时的默认仓库，反馈 / 投票 / 检查更新直接能用。</summary>
+    private const string DefaultRepo = "https://github.com/ZHANG0012-F/MiniLauncher";
+
     private string Repo
     {
         get
         {
-            try { return File.Exists(RepoFile) ? File.ReadAllText(RepoFile).Trim().TrimEnd('/') : ""; }
-            catch { return ""; }
+            try
+            {
+                if (File.Exists(RepoFile))
+                {
+                    var t = File.ReadAllText(RepoFile).Trim().TrimEnd('/');
+                    if (t.Length > 0) return t;
+                }
+            }
+            catch { }
+            return DefaultRepo;
         }
     }
 

@@ -17,7 +17,8 @@
 
 | 文件 | 用法 |
 | --- | --- |
-| `MiniLauncher-1.3.0-setup.exe` | **安装版（推荐）**。双击下一步下一步即可，中文向导、不用管理员权限，装到 `%LocalAppData%\Programs\MiniLauncher`，自动建开始菜单项和桌面快捷方式，卸载走「设置 → 应用」 |
+| `MiniLauncher-1.3.0.msi` | **MSI 安装包**。双击即装（Windows Installer 标准流程），同样装到 `%LocalAppData%\Programs\MiniLauncher`，卸载在「设置 → 应用」里，企业/批量分发用这个 |
+| `MiniLauncher-1.3.0-setup.exe` | **EXE 安装版**。双击下一步下一步即可，中文向导、不用管理员权限，装到 `%LocalAppData%\Programs\MiniLauncher`，自动建开始菜单项和桌面快捷方式，卸载走「设置 → 应用」 |
 | `MiniLauncher.exe` | 免安装版。单个 exe，丢哪都能跑，换电脑直接拷走 |
 
 两者装的是同一个东西，配置都存 `%APPDATA%\MiniLauncher`（`account.json` / `settings.json` / `clientid.txt` / `repo.txt`），卸载不会删你的存档和配置。

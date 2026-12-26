@@ -36,9 +36,19 @@ jobs:
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           & $iscc /DPublishDir=out /DSetupOutDir=out installer\MiniLauncher.iss
 
+      - name: Install WiX
+        run: dotnet tool install --global wix --version "5.*"
+
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix build installer\MiniLauncher.wxs -arch x64 -d SrcDir=out -d AppIcon=MiniLauncher\Assets\app.ico -o out\MiniLauncher-1.3.0.msi
+
       - uses: actions/upload-artifact@v4
         with:
           name: MiniLauncher-win-x64
           path: |
             out/MiniLauncher.exe
             out/MiniLauncher-*-setup.exe
+            out/MiniLauncher-*.msi

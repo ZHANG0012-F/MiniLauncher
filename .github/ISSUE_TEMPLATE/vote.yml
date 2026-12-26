@@ -1,0 +1,35 @@
+name: 新功能投票
+description: 投一条想先做的功能。票数（👍）最高的先做
+title: "[投票] "
+labels: ["vote"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        投票方式：**给这条 Issue 点 👍**，不要重复开同样的，先在列表里搜一下。
+        启动器「更多 → 新功能投票」里的四个候选，也是搜这里带 `vote` 标签的 Issue。
+  - type: dropdown
+    id: which
+    attributes:
+      label: 你投哪个方向
+      options:
+        - 多账号一键切换
+        - 整合包一键导入
+        - Mod 更新检查
+        - 皮肤预览与更换
+        - 其他（在下面写）
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 具体想要什么
+      description: 一句话说清使用场景就够了，越具体越好排期
+      placeholder: 举例：整合包导入时希望能识别 .mrpack / CurseForge zip，自动装依赖
+    validations:
+      required: true
+  - type: input
+    id: mcver
+    attributes:
+      label: 你在玩的版本（可选）
+      placeholder: 1.20.1 Forge 47.4.29

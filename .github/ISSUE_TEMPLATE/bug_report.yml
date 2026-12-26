@@ -1,0 +1,46 @@
+name: 反馈 Bug
+description: 启动不了、装不上、崩溃、界面错位，都走这里
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先说一句：**启动器里的「更多 → 反馈问题 → 打开 GitHub 提 Issue」会自动带上环境信息**，比手填快很多。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你点了什么、期望什么、实际什么
+      placeholder: 举例：点「启动游戏」后窗口闪一下就没了，控制台最后一行是 …
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开版本页
+        2. 双击 The-Winter-Rescue
+        3. …
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境信息
+      description: 启动器「更多 → 复制环境信息」粘过来
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 控制台输出 / 日志
+      description: 报错请贴完整一段，不要只贴一行
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经在最新版上复测过（不是旧版本的问题）
+          required: true

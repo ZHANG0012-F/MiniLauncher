@@ -34,7 +34,9 @@ jobs:
         shell: pwsh
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          & $iscc /DPublishDir=out /DSetupOutDir=out installer\MiniLauncher.iss
+          # PublishDir / SetupOutDir 必须是绝对路径：.iss 里的相对路径是相对脚本所在目录
+          & $iscc "/DPublishDir=$env:GITHUB_WORKSPACE\out" "/DSetupOutDir=$env:GITHUB_WORKSPACE\out" installer\MiniLauncher.iss
+          if (-not (Test-Path "out\MiniLauncher-*-setup.exe")) { throw "setup.exe 没有生成" }
 
       - name: Install WiX
         run: dotnet tool install --global wix --version "5.*"
@@ -43,7 +45,12 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          wix build installer\MiniLauncher.wxs -arch x64 -d SrcDir=out -d AppIcon=MiniLauncher\Assets\app.ico -o out\MiniLauncher-1.3.0.msi
+          # wxs 里的 Source 路径相对 .wxs 所在目录，所以变量必须给绝对路径
+          wix build installer\MiniLauncher.wxs -arch x64 `
+            -d SrcDir="$env:GITHUB_WORKSPACE\out" `
+            -d AppIcon="$env:GITHUB_WORKSPACE\MiniLauncher\Assets\app.ico" `
+            -o out\MiniLauncher-1.3.0.msi
+          if (-not (Test-Path "out\MiniLauncher-1.3.0.msi")) { throw "msi 没有生成" }
 
       - uses: actions/upload-artifact@v4
         with:

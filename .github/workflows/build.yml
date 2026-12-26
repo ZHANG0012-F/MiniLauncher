@@ -14,8 +14,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
       - name: Build
         run: dotnet build MiniLauncher/MiniLauncher.csproj -c Release
+
       - name: Publish single file
         run: >
           dotnet publish MiniLauncher/MiniLauncher.csproj -c Release -r win-x64
@@ -24,7 +26,19 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
           -o out
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc /DPublishDir=out /DSetupOutDir=out installer\MiniLauncher.iss
+
       - uses: actions/upload-artifact@v4
         with:
           name: MiniLauncher-win-x64
-          path: out/MiniLauncher.exe
+          path: |
+            out/MiniLauncher.exe
+            out/MiniLauncher-*-setup.exe

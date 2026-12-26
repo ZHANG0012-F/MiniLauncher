@@ -152,11 +152,11 @@ internal sealed partial class Ui
             if (url.Length > 0 && !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
             SaveRepo(url);
             Append(url.Length == 0 ? "仓库地址已清空。\n" : "仓库地址已保存：" + url + "\n");
-            if (_ghState != null) _ghState.Text = string.IsNullOrWhiteSpace(url) ? "未设置" : url;
+            if (_ghState != null) _ghState.Text = string.IsNullOrWhiteSpace(url) ? "未设置" : "已保存";
         };
         _ghState = new Label
         {
-            Text = string.IsNullOrWhiteSpace(Repo) ? "未设置" : Repo,
+            Text = string.IsNullOrWhiteSpace(Repo) ? "未设置" : "已保存",
             Font = Theme.Small, ForeColor = Theme.Muted, AutoSize = true
         };
 

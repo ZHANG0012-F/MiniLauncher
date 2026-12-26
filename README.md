@@ -11,10 +11,17 @@
 - 正版登录用微软设备码：弹窗显示大字验证码并自动复制，网页里同意后自己登录
 - 高 DPI 适配到 125% / 150%，文字不会挤在一起
 
-## 下载
+## 下载 / 安装
 
-到 [Releases](../../releases) 下最新的 `MiniLauncher.exe`，丢进任意文件夹双击运行。
-首次启动会自动读 `%APPDATA%\MiniLauncher`，游戏目录默认取 `%%APPDATA%%\.minecraft`，也可以在版本设置里改。
+Releases 里有两个文件，二选一：
+
+| 文件 | 用法 |
+| --- | --- |
+| `MiniLauncher-1.3.0-setup.exe` | **安装版（推荐）**。双击下一步下一步即可，中文向导、不用管理员权限，装到 `%LocalAppData%\Programs\MiniLauncher`，自动建开始菜单项和桌面快捷方式，卸载走「设置 → 应用」 |
+| `MiniLauncher.exe` | 免安装版。单个 exe，丢哪都能跑，换电脑直接拷走 |
+
+两者装的是同一个东西，配置都存 `%APPDATA%\MiniLauncher`（`account.json` / `settings.json` / `clientid.txt` / `repo.txt`），卸载不会删你的存档和配置。
+游戏目录默认取 `%APPDATA%\.minecraft`，也可以在「版本设置」里改成别的（比如 PCL2 那份）。
 
 ## 常见故障
 
@@ -42,7 +49,12 @@
 ```bash
 dotnet build -c Release
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o 发布
+
+# 安装包（需要 Inno Setup 6，脚本在 installer/MiniLauncher.iss）
+ISCC.exe installer\MiniLauncher.iss
 ```
+
+推送代码后 GitHub Actions 会自动编出 exe 和安装包，产物在 Actions 页面的 Artifacts 里。
 
 ---
 

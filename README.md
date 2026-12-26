@@ -13,7 +13,7 @@
 
 ## 下载 / 安装
 
-Releases 里有两个文件，二选一：
+到 **[Releases](https://github.com/ZHANG0012-F/MiniLauncher/releases/latest)** 下最新版，里面有两个文件，二选一：
 
 | 文件 | 用法 |
 | --- | --- |

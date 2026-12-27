@@ -8,7 +8,7 @@ namespace MiniLauncher;
 /// <summary>「更多」页：关于 / 反馈 / 新功能投票 / 帮助，对应 PCL2 里那一栏。</summary>
 internal sealed partial class Ui
 {
-    private const string AppVersion = "1.3.0";
+    private const string AppVersion = "1.4.0";
 
     private TextBox _ghRepo;
     private Label _ghState;
@@ -401,36 +401,86 @@ internal sealed partial class Ui
             .ToString();
     }
 
-    /// <summary>拿 GitHub Releases 最新 tag 和自己比一下，有新版就开网页。</summary>
-    private void CheckUpdate()
+    private string _updateUrl;
+
+    /// <summary>拉一次 GitHub Releases 最新 tag，返回 (tag, 页面地址, 错误)。</summary>
+    private async Task<(string tag, string url, string err)> FetchLatest()
     {
-        if (!RequireRepo()) return;
         var repo = Repo;
         var m = System.Text.RegularExpressions.Regex.Match(repo, @"github\.com/([^/]+)/([^/]+)");
-        if (!m.Success) { Append("仓库地址看起来不像 github.com/用户名/仓库名。\n"); return; }
+        if (!m.Success) return (null, null, "仓库地址看起来不像 github.com/用户名/仓库名。");
 
-        var api = $"https://api.github.com/repos/{m.Groups[1].Value}/{m.Groups[2].Value}/releases/latest";
-        Append("正在检查更新 ...\n");
+        var api = $"https://api.github.com/repos/{m.Groups[1].Value}/{m.Groups[2].Value.TrimEnd('/')}/releases/latest";
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("MiniLauncher/" + AppVersion);
+            var json = await http.GetStringAsync(api);
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            string tag = null, url = null;
+            if (doc.RootElement.TryGetProperty("tag_name", out var t)) tag = t.GetString();
+            if (doc.RootElement.TryGetProperty("html_url", out var h)) url = h.GetString();
+            return (tag, url, null);
+        }
+        catch (Exception ex)
+        {
+            return (null, null, ex.Message);
+        }
+    }
+
+    private static bool IsNewer(string tag)
+    {
+        var latest = (tag ?? "").Trim().TrimStart('v', 'V');
+        if (latest.Length == 0) return false;
+        // 1.4.0 vs 1.10.0 这种要按数字比，不能按字符串比
+        var a = latest.Split('.');
+        var b = AppVersion.Split('.');
+        for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+        {
+            var x = i < a.Length && int.TryParse(a[i], out var ax) ? ax : 0;
+            var y = i < b.Length && int.TryParse(b[i], out var by) ? by : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    /// <summary>启动时静默检查：有新版本只在顶栏挂个药丸，不弹框打断。</summary>
+    private void AutoCheckUpdate()
+    {
         Task.Run(async () =>
         {
-            string tag = null, url = null, err = null;
-            try
-            {
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("MiniLauncher/" + AppVersion);
-                var json = await http.GetStringAsync(api);
-                using var doc = System.Text.Json.JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("tag_name", out var t)) tag = t.GetString();
-                if (doc.RootElement.TryGetProperty("html_url", out var h)) url = h.GetString();
-            }
-            catch (Exception ex) { err = ex.Message; }
+            var (tag, url, err) = await FetchLatest();
+            if (err != null || !IsNewer(tag)) return;
 
             BeginInvoke(new Action(() =>
             {
+                _updateUrl = url;
+                if (_updatePill != null)
+                {
+                    _updatePill.Text = "新版本 " + tag;
+                    _updatePill.Width = S(150);
+                    _updatePill.Left = _updatePill.Parent.Width - _updatePill.Width - S(18);
+                    _updatePill.Visible = true;
+                    _updatePill.BringToFront();
+                }
+                Append($"发现新版本 {tag}（当前 v{AppVersion}），点右上角的提示可以直接去下载。\n");
+            }));
+        });
+    }
+
+    /// <summary>「更多」页的手动检查：同样有新版就直接问要不要打开。</summary>
+    private void CheckUpdate()
+    {
+        if (!RequireRepo()) return;
+        Append("正在检查更新 ...\n");
+        Task.Run(async () =>
+        {
+            var (tag, url, err) = await FetchLatest();
+            BeginInvoke(new Action(() =>
+            {
                 if (err != null) { Append("检查更新失败：" + err + "\n"); return; }
-                var latest = (tag ?? "").TrimStart('v', 'V');
                 Append($"最新发布：{tag ?? "未知"}，当前 v{AppVersion}。\n");
-                if (string.CompareOrdinal(latest, AppVersion) > 0)
+                if (IsNewer(tag))
                 {
                     if (MessageBox.Show(this, $"发现新版本 {tag}，现在打开下载页？",
                             "有新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)

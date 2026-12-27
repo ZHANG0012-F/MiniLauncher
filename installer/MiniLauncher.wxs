@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   MiniLauncher 的 MSI 安装包定义（WiX v5）
-  按用户安装，不需要管理员权限：
-    程序目录 %LOCALAPPDATA%\Programs\MiniLauncher
+  按用户安装，不需要管理员权限，但允许在安装向导里改安装目录：
+    默认 %LOCALAPPDATA%\Programs\MiniLauncher
     开始菜单 + 桌面快捷方式（当前用户）
+    安装前有使用协议页；卸载时把整个安装目录清掉
   构建：见 installer\build-msi.ps1
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <Package Name="MiniLauncher"
            Manufacturer="ZHANG0012-F"
-           Version="1.3.0.0"
+           Version="1.4.0.0"
            UpgradeCode="B7E4C2A1-5D3F-4A88-9C21-6E0F1D4B7A93"
            Scope="perUser"
            Compressed="yes">
@@ -20,10 +23,13 @@
     <MajorUpgrade DowngradeErrorMessage="已经安装了更新版本的 MiniLauncher，请先在「设置 → 应用」里卸载它。" />
     <MediaTemplate EmbedCab="yes" />
 
+    <!-- 安装向导：欢迎 → 使用协议 → 选安装目录 → 确认 → 进度 → 完成 -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+
     <Icon Id="AppIcon" SourceFile="$(var.AppIcon)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/ZHANG0012-F/MiniLauncher" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
@@ -39,6 +45,7 @@
 
     <Feature Id="Main" Title="MiniLauncher" Level="1">
       <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="CleanInstallFolder" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
     </Feature>
@@ -48,6 +55,17 @@
         <File Id="MiniLauncherExe" Source="$(var.SrcDir)\MiniLauncher.exe" KeyPath="yes" />
       </Component>
     </ComponentGroup>
+
+    <!-- 卸载时清空安装目录：卸载阶段 INSTALLFOLDER 不再有值，靠注册表里记的路径还原 -->
+    <Property Id="CLEANFOLDER">
+      <RegistrySearch Id="CleanFolderSearch" Root="HKCU"
+                      Key="Software\ZHANG0012-F\MiniLauncher" Name="InstallFolder" Type="raw" />
+    </Property>
+
+    <Component Id="CleanInstallFolder" Directory="INSTALLFOLDER" Guid="5B2E8C41-9F63-4D07-B8A2-7C4E1F9A6D25">
+      <RegistryValue Root="HKCU" Key="Software\ZHANG0012-F\MiniLauncher" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      <util:RemoveFolderEx On="uninstall" Property="CLEANFOLDER" />
+    </Component>
 
     <Component Id="StartMenuShortcut" Directory="AppMenuFolder" Guid="C3F72B18-6E4A-4D95-A17C-2B8E5F490D63">
       <Shortcut Id="StartMenuLink" Name="MiniLauncher"

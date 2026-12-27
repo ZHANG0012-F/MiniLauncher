@@ -16,13 +16,14 @@
     <AssemblyTitle>MiniLauncher 第三方 Minecraft 启动器</AssemblyTitle>
     <Company>ZHANG0012-F</Company>
     <Description>第三方 Minecraft 启动器：PCL2 式深色界面、微软设备码登录、Modrinth 下载、自动补 Java</Description>
-    <Version>1.3.0</Version>
-    <FileVersion>1.3.0.0</FileVersion>
+    <Version>1.4.0</Version>
+    <FileVersion>1.4.0.0</FileVersion>
     <Copyright>Copyright © 2026 ZHANG0012-F</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\hero.png" />
+    <EmbeddedResource Include="Assets\icon-256.png" />
   </ItemGroup>
 
 </Project>

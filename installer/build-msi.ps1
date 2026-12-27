@@ -4,10 +4,10 @@
 #   pwsh -File installer\build-msi.ps1 -OutDir Post
 #
 # 前置：dotnet tool install --global wix --version "5.*"
-# 产物：MiniLauncher-1.3.0.msi（按用户安装，不需要管理员权限）
+# 产物：MiniLauncher-<版本>.msi（按用户安装、安装时可改目录）
 
 param(
-    [string]$Version = "1.3.0",
+    [string]$Version = "1.4.0",
     [string]$OutDir  = "",
     [string]$PublishDir = ""
 )

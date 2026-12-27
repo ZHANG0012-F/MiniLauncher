@@ -53,8 +53,17 @@ internal static class Installer
         Console.WriteLine($"共显示 {shown} 条。--filter release 只看正式版，--filter 1.20 按版本号筛。");
     }
 
-    private static string FindVersionUrl(string id)
+    /// <summary>清单里最新的正式版 id（.minecraft 空着时用来自动装一个能跑的版本）。</summary>
+    public static string LatestRelease()
     {
+        using var doc = FetchJson(ManifestUrl);
+        foreach (var v in doc.RootElement.GetProperty("versions").EnumerateArray())
+            if (v.GetProperty("type").GetString() == "release")
+                return v.GetProperty("id").GetString();
+        return null;
+    }
+
+    private static string FindVersionUrl(string id)    {
         using var doc = FetchJson(ManifestUrl);
         foreach (var v in doc.RootElement.GetProperty("versions").EnumerateArray())
             if (v.GetProperty("id").GetString() == id)

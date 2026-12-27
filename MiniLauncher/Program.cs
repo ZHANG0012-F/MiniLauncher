@@ -371,7 +371,8 @@ internal static class Program
 
 internal sealed class Options
 {
-    public string McDir = @"C:\Users\bayi\Desktop\PCL2\minecraft";
+    // 默认就跟官方/PCL2 一样放在 %APPDATA%\.minecraft，目录不存在会自动建
+    public string McDir = GameEnv.DefaultMcDir;
     public string Version;
     public string Player = "Steve";
     public string Java;
@@ -428,7 +429,7 @@ internal sealed class Options
         Console.WriteLine("  --login         正版登录（设备码），配 --client-id");
         Console.WriteLine();
         Console.WriteLine("通用选项：");
-        Console.WriteLine("  --mc        .minecraft 路径，默认 C:\\Users\\bayi\\Desktop\\PCL2\\minecraft");
+        Console.WriteLine("  --mc        .minecraft 路径，默认 %APPDATA%\\.minecraft（不存在会自动创建）");
         Console.WriteLine("  --player    离线模式玩家名，默认 Steve");
         Console.WriteLine("  --java      指定 javaw.exe，省略则自动找");
         Console.WriteLine("  --mem       最大内存 MB，默认 4096");

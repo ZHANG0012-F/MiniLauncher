@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Text;
@@ -35,6 +35,7 @@ internal sealed partial class Ui : Form
     private readonly ProgressBar _bar = new();
     private readonly List<Control> _busy = new();
     private readonly TopBar _top = new();
+    private RoundButton _updatePill;      // 顶栏右上角「有新版本」药丸，自动检测到才显示
 
     // 启动页
     private Label _homeAccName, _homeAccKind, _homeVerName, _homePlaySub, _homeDetail;
@@ -55,7 +56,7 @@ internal sealed partial class Ui : Form
 
     // 下载页
     private ScrollPanel _dlFlow;
-    private Label _dlEmpty;
+    private DownloadEmpty _dlEmpty;
     private readonly List<MrProject> _dlHits = new();
     private TextBox _dlSearch;
     private ComboBox _dlType;
@@ -88,11 +89,13 @@ internal sealed partial class Ui : Form
 
         Shown += (_, _) =>
         {
+            EnsureGameEnv();
             RefreshVersions();
             RefreshAccount();
             SeedDownloadDefaults();
             LayoutHomeLater();
             Append("就绪。左边切页，双击卡片直接启动。\n");
+            AutoCheckUpdate();
         };
     }
 
@@ -128,14 +131,30 @@ internal sealed partial class Ui : Form
             e.Graphics.DrawLine(pen, 0, head.Height - 1, head.Width, head.Height - 1);
         };
 
-        var mark = new Label
+        // 角标直接用嵌入的程序图标，和 exe / 快捷方式上的保持一致
+        var mark = new PictureBox
+        {
+            Size = new Size(S(30), S(30)),
+            Location = new Point(S(16), S(11)),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            BackColor = Theme.Side
+        };
+        var logo = LoadLogo();
+        if (logo != null) mark.Image = logo;
+        else
+        {
+            mark.Dispose();
+            mark = null;
+        }
+
+        Control markCtl = mark ?? (Control)new Label
         {
             Text = "M",
             Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold),
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleCenter,
-            Size = new Size(28, 28),
-            Location = new Point(16, 12),
+            Size = new Size(S(30), S(30)),
+            Location = new Point(S(16), S(11)),
             BackColor = Theme.AccentStart
         };
         var brand = new Label
@@ -144,9 +163,21 @@ internal sealed partial class Ui : Form
             Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold),
             ForeColor = Theme.Text,
             AutoSize = true,
-            Location = new Point(52, 16)
+            Location = new Point(S(54), S(17))
         };
 
+
+        // 自动检测到新版本时才出现的提示，点一下打开下载页
+        _updatePill = Theme.Button("发现新版本", RoundButton.Style.Normal, S(132), S(30));
+        _updatePill.Visible = false;
+        _updatePill.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _updatePill.Click += (_, _) => OpenUrl(_updateUrl ?? Repo + "/releases");
+        head.Controls.Add(_updatePill);
+        head.Resize += (_, _) =>
+        {
+            if (_updatePill == null) return;
+            _updatePill.SetBounds(head.Width - _updatePill.Width - S(18), S(11), _updatePill.Width, S(30));
+        };
 
         var nav = new FlowLayoutPanel
         {
@@ -154,7 +185,7 @@ internal sealed partial class Ui : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Theme.Side,
-            Padding = new Padding(190, 8, 0, 0)
+            Padding = new Padding(S(196), S(8), 0, 0)
         };
         string[] items = { "启动", "下载", "账号", "版本", "更多" };
         Glyph[] glyphs = { Glyph.Play, Glyph.Download, Glyph.User, Glyph.Grid, Glyph.Cup };
@@ -167,9 +198,24 @@ internal sealed partial class Ui : Form
             _navItems[i] = b;
         }
         head.Controls.Add(nav);
-        head.Controls.Add(mark);
+        head.Controls.Add(markCtl);
         head.Controls.Add(brand);
         return head;
+    }
+
+    /// <summary>把嵌入的 icon-256.png 读成 Image，用作顶栏角标。</summary>
+    private static Image LoadLogo()
+    {
+        try
+        {
+            using var s = typeof(Ui).Assembly.GetManifestResourceStream("MiniLauncher.Assets.icon-256.png");
+            if (s == null) return null;
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            ms.Position = 0;
+            return Image.FromStream(ms);
+        }
+        catch { return null; }
     }
 
     private Control BuildSidebar()
@@ -340,6 +386,74 @@ internal sealed partial class Ui : Form
         _top.Invalidate();
 
         if (index == 0) RefreshHome();
+    }
+
+    // ================= 游戏目录 =================
+    /// <summary>第一次启动就把 .minecraft 建好；一个版本都没有的话自动装个最新正式版。</summary>
+    private void EnsureGameEnv()
+    {
+        if (NoAutoEnv) return;
+        var created = GameEnv.Ensure(_mcDir);
+        if (created.Count > 0)
+        {
+            Append($"游戏目录已准备：{_mcDir}\n");
+            var show = created.Where(x => x != _mcDir).Take(8).ToList();
+            if (show.Count > 0) Append("  新建：" + string.Join("、", show) +
+                                       (created.Count > show.Count + 1 ? " 等" : "") + "\n");
+        }
+        AutoInstallFirstVersion();
+    }
+
+    private bool _autoInstalling;
+    internal static bool NoAutoEnv;   // 自测截图时不建目录、不下载任何东西
+
+    /// <summary>没有任何版本时后台装最新正式版，装完自动选中。</summary>
+    private void AutoInstallFirstVersion()
+    {
+        if (NoAutoEnv) return;
+        if (_autoInstalling) return;
+        if (GameEnv.Versions(_mcDir).Count > 0) return;
+
+        _autoInstalling = true;
+        Append("还没有安装任何版本，正在准备最新正式版…（首次会下载约 100MB，可关掉窗口取消）\n");
+        Busy(true, "准备游戏环境：下载最新正式版");
+
+        Task.Run(() =>
+        {
+            string id = null;
+            int code = 1;
+            try
+            {
+                id = Installer.LatestRelease();
+                if (id == null) { Append("版本清单里没有找到正式版。\n"); return; }
+                Append($"开始安装 {id}（只装客户端，资源文件可在之后再补）。\n");
+                code = Installer.Install(_mcDir, id, false);
+            }
+            catch (Exception ex)
+            {
+                Append("自动安装失败：" + ex.Message + "\n");
+            }
+            finally
+            {
+                _autoInstalling = false;
+            }
+
+            BeginInvoke(new Action(() =>
+            {
+                Busy(false);
+                RefreshVersions();
+                SeedDownloadDefaults();
+                if (code == 0)
+                {
+                    Append($"{id} 装好了，已自动选中，点「启动游戏」就能开。\n");
+                    Append("提示：想有声音和纹理，去「下载」页装资源文件，或重新安装时勾上「同时下载资源文件」。\n");
+                }
+                else
+                {
+                    Append("自动安装没有成功，可以去「版本」页点「安装版本」手动装一个。\n");
+                }
+            }));
+        });
     }
 
     // ================= 设置 =================
@@ -1055,15 +1169,7 @@ internal sealed partial class Ui : Form
         _dlFlow = new ScrollPanel { Dock = DockStyle.Fill, Gap = 10 };
         _dlFlow.Resize += (_, _) => ResizeCards();
 
-        _dlEmpty = new Label
-        {
-            Text = "上面填关键词后按「搜索」。\n模组装进 mods，资源包装进 resourcepacks，光影装进 shaderpacks。",
-            Font = Theme.Body,
-            ForeColor = Color.FromArgb(110, 120, 138),
-            TextAlign = ContentAlignment.MiddleCenter,
-            Width = 900,
-            Height = 200
-        };
+        _dlEmpty = new DownloadEmpty(S) { Height = S(220) };
         _dlFlow.Controls.Add(_dlEmpty);
 
         // 底部
@@ -1088,7 +1194,12 @@ internal sealed partial class Ui : Form
 
     private void ResizeCards()
     {
-        if (_dlEmpty != null) _dlEmpty.Height = S(200);
+        if (_dlEmpty != null)
+        {
+            _dlEmpty.Height = S(230);
+            // 宽度跟着面板走，文字居中换行；写死宽度在高 DPI 下会被右边切掉
+            _dlEmpty.Width = Math.Max(S(320), _dlFlow.ClientSize.Width - _dlFlow.Padding.Horizontal - S(10));
+        }
         _dlFlow.Stack();
     }
 
@@ -1942,6 +2053,7 @@ internal sealed partial class Ui : Form
         // 先定缩放比再建窗体，保证构造时 S() 用的就是目标 DPI
         var sc = Environment.GetEnvironmentVariable("ML_SHOT_SCALE");
         if (float.TryParse(sc, out var sf) && sf > 0.5f) Theme.ForceScale = sf;
+        NoAutoEnv = true;   // 截图只画界面：不建 .minecraft、不自动装版本
 
         var ui = new Ui(mcDir, player)
         {
@@ -2011,7 +2123,57 @@ internal sealed partial class Ui : Form
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
         }
-}
+    }
+
+    /// <summary>下载页没有结果时的空状态：一个下载图标 + 两行说明，宽度跟着面板走。</summary>
+    private sealed class DownloadEmpty : Control    {
+        private readonly Func<int, int> _s;
+
+        public DownloadEmpty(Func<int, int> scale)
+        {
+            _s = scale;
+            DoubleBuffered = true;
+            BackColor = Theme.Bg;
+            Font = Theme.Body;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            g.Clear(BackColor);
+
+            int s(int v) => _s(v);
+            int cx = Width / 2;
+
+            // 圆形底 + 下载箭头，画在正中偏上
+            int r = s(30);
+            var circle = new Rectangle(cx - r, s(22), r * 2, r * 2);
+            using (var b = new SolidBrush(Theme.CardHi)) g.FillEllipse(b, circle);
+            using (var pen = new Pen(Theme.Line, Math.Max(1f, s(1))))
+                g.DrawEllipse(pen, circle);
+
+            using (var pen = new Pen(Color.FromArgb(126, 140, 162), Math.Max(2f, s(2)))
+                   { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                int top = circle.Top + s(10), bot = circle.Bottom - s(10);
+                g.DrawLine(pen, cx, top, cx, bot - s(6));
+                g.DrawLine(pen, cx - s(7), bot - s(13), cx, bot - s(6));
+                g.DrawLine(pen, cx + s(7), bot - s(13), cx, bot - s(6));
+            }
+
+            var titleBox = new Rectangle(s(16), circle.Bottom + s(16), Width - s(32), s(26));
+            TextRenderer.DrawText(g, "上面填关键词，然后按「搜索」", new Font(Theme.Body.FontFamily, Theme.Body.Size + 1.5f, FontStyle.Bold),
+                titleBox, Theme.TextDim,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
+
+            var subBox = new Rectangle(s(24), titleBox.Bottom + s(8), Width - s(48), s(48));
+            TextRenderer.DrawText(g, "模组装进 mods，资源包装进 resourcepacks，光影装进 shaderpacks",
+                Theme.Small, subBox, Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+        }
+    }
     private sealed class LogWriter : TextWriter
     {
         private readonly Action<string> _sink;

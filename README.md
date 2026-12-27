@@ -6,6 +6,8 @@
 ![启动页](界面截图.png)
 
 - 单文件，双击就能跑（Windows x64，.NET 6 自带，不用另装环境），启动时不弹黑色控制台
+- 第一次启动自动把 `%APPDATA%\.minecraft` 建好（versions / libraries / assets / mods / …），一个版本都没有就自动装最新正式版
+- 启动时静默检查更新，有新版就在顶栏挂个「新版本」提示，点一下直达下载页
 - 安装版本时自动补 Java 17 和 25；要求 Java 21 的实例，用更高版本也能跑
 - 下载走 Modrinth，装到当前游戏目录的 `mods / resourcepacks / shaderpacks`
 - 正版登录用微软设备码：弹窗显示大字验证码并自动复制，网页里同意后自己登录
@@ -13,16 +15,31 @@
 
 ## 下载 / 安装
 
-到 **[Releases](https://github.com/ZHANG0012-F/MiniLauncher/releases/latest)** 下最新版，里面有两个文件，二选一：
+到 **[Releases](https://github.com/ZHANG0012-F/MiniLauncher/releases/latest)** 下最新版，三个文件挑一个：
 
 | 文件 | 用法 |
 | --- | --- |
-| `MiniLauncher-1.3.0.msi` | **MSI 安装包**。双击即装（Windows Installer 标准流程），同样装到 `%LocalAppData%\Programs\MiniLauncher`，卸载在「设置 → 应用」里，企业/批量分发用这个 |
-| `MiniLauncher-1.3.0-setup.exe` | **EXE 安装版**。双击下一步下一步即可，中文向导、不用管理员权限，装到 `%LocalAppData%\Programs\MiniLauncher`，自动建开始菜单项和桌面快捷方式，卸载走「设置 → 应用」 |
+| `MiniLauncher-1.4.0.msi` | **MSI 安装包**。Windows Installer 标准流程，安装向导里有使用协议页、可以自选安装目录；卸载在「设置 → 应用」里，企业/批量分发用这个 |
+| `MiniLauncher-1.4.0-setup.exe` | **EXE 安装版**。中文向导，安装前先看使用协议；不用管理员权限，自动建开始菜单项和桌面快捷方式 |
 | `MiniLauncher.exe` | 免安装版。单个 exe，丢哪都能跑，换电脑直接拷走 |
 
-两者装的是同一个东西，配置都存 `%APPDATA%\MiniLauncher`（`account.json` / `settings.json` / `clientid.txt` / `repo.txt`），卸载不会删你的存档和配置。
-游戏目录默认取 `%APPDATA%\.minecraft`，也可以在「版本设置」里改成别的（比如 PCL2 那份）。
+三者装的是同一个程序（exe 哈希一致），默认装到 `%LocalAppData%\Programs\MiniLauncher`。
+配置存 `%APPDATA%\MiniLauncher`（`account.json` / `settings.json` / `clientid.txt` / `repo.txt`）。
+**卸载会先问一次，确认后把整个安装目录删掉**；存档、mods 和配置在游戏目录里，不受影响。
+游戏目录默认 `%APPDATA%\.minecraft`，也可以在「版本设置」里改成别的（比如 PCL2 那份）。
+
+## 更新日志
+
+### v1.4.0
+- 启动时自动检测更新，顶栏出现「新版本 vX.Y.Z」提示（版本号按数字比较，不再把 1.10 当小于 1.4）
+- 首次启动自动创建 `.minecraft` 及常用子目录，并补 `options.txt`、`launcher_profiles.json`
+- 没有任何版本时自动安装清单里的最新正式版，装完自动选中
+- 安装包加入使用协议页；MSI 可选安装目录；卸载前确认并清空整个安装目录
+- 重画应用图标（蓝紫圆角 + 等距方块），顶栏角标与 exe/快捷方式图标一致
+- 下载页空状态重画：图标 + 自适应换行说明，不再被右边缘切掉
+
+### v1.3.0
+- 首个公开版本：五页界面、高 DPI 修复、微软设备码登录、Modrinth 下载、Inno Setup 安装包
 
 ## 常见故障
 

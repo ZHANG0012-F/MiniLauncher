@@ -2,7 +2,7 @@
 ; 按用户安装：装到 %LocalAppData%\Programs\MiniLauncher，不需要管理员权限，卸载走「应用和功能」
 
 #define AppName "MiniLauncher"
-#define AppVersion "1.3.0"
+#define AppVersion "1.4.0"
 #define AppPublisher "ZHANG0012-F"
 #define AppUrl "https://github.com/ZHANG0012-F/MiniLauncher"
 #define AppExe "MiniLauncher.exe"
@@ -47,6 +47,10 @@ ShowLanguageDialog=no
 CloseApplications=yes
 RestartApplications=no
 AllowNoIcons=yes
+; 安装前先看使用协议，不接受就退出
+LicenseFile=license.txt
+; 卸载要能被脚本/静默调用，同时默认带一次确认（在 [Code] 里）
+Uninstallable=yes
 
 [Languages]
 Name: "cn"; MessagesFile: "ChineseSimplified.isl"
@@ -69,3 +73,21 @@ Filename: "{app}\{#AppExe}"; Description: "现在启动 {#AppName}"; Flags: nowa
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
+
+[Code]
+// 卸载前提醒一次：会连安装目录一起删掉，游戏存档在别处不受影响
+function InitializeUninstall(): Boolean;
+var
+  Answer: Integer;
+begin
+  Result := True;
+  if UninstallSilent then Exit;   // 静默卸载（/SILENT、/VERYSILENT 或脚本调用）不打扰
+
+  Answer := MsgBox(
+    '卸载 MiniLauncher 会删除整个安装目录：' + #13#10 +
+    ExpandConstant('{app}') + #13#10#13#10 +
+    '你的存档、mods 和配置在游戏目录（默认 %AppData%\.minecraft），不会被删除。' + #13#10#13#10 +
+    '确定要卸载吗？',
+    mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
+  Result := Answer = IDYES;
+end;

@@ -7,6 +7,10 @@
     安装前有使用协议页；卸载时把整个安装目录清掉
   构建：见 installer\build-msi.ps1
 -->
+
+<!-- 协议 RTF 的路径按 CWD 解析，CI 里从仓库根跑，所以允许用 -d 传绝对路径 -->
+<?ifndef LicenseRtf ?><?define LicenseRtf = "license.rtf" ?><?endif?>
+
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
@@ -25,7 +29,7 @@
 
     <!-- 安装向导：欢迎 → 使用协议 → 选安装目录 → 确认 → 进度 → 完成 -->
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
-    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
 
     <Icon Id="AppIcon" SourceFile="$(var.AppIcon)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />

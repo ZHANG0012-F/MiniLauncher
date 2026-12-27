@@ -55,6 +55,7 @@ jobs:
             -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -culture zh-CN `
             -d SrcDir="$env:GITHUB_WORKSPACE\out" `
             -d AppIcon="$env:GITHUB_WORKSPACE\MiniLauncher\Assets\app.ico" `
+            -d LicenseRtf="$env:GITHUB_WORKSPACE\installer\license.rtf" `
             -o out\MiniLauncher-1.4.0.msi
           if (-not (Test-Path "out\MiniLauncher-1.4.0.msi")) { throw "msi 没有生成" }
 
